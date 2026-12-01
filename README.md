@@ -1,30 +1,34 @@
-# Asentia — Copiloto Contable y Fiscal con IA (Local + Cloud)
+# Asentia — Frontend (React + Vite + Tailwind CSS)
 
-Asistente inteligente diseñado para gestorías y pymes que automatiza la extracción de datos de facturas en PDF, valida su cuadre contable (`Base Imponible + IVA = Total`), detecta incoherencias o duplicados y permite consultar normativa fiscal mediante **RAG (Retrieval-Augmented Generation)**.
-
-## Arquitectura y Stack Tecnológico
-
-* **Frontend:** React 18, Vite, Tailwind CSS y Lucide Icons (arquitectura desacoplada con soporte de modo Mock e integración REST).
-* **Backend:** FastAPI (Python), Pydantic y CORS configurado para entorno local.
-* **Motor LLM Híbrido:** Conmutación dinámica en tiempo real entre **Ollama (ejecución local privada)** y **API externa en la nube**.
-* **Pipeline RAG y Datos:** Extracción de texto PDF (`pypdf`), generación de embeddings, almacenamiento vectorial local en **ChromaDB** y exportación de asientos validados a **CSV**.
+Interfaz web de **Asentia Copilot**, diseñada con arquitectura desacoplada para comunicarse con la API REST de FastAPI o ejecutarse de forma autónoma mediante datos simulados (*mocks*).
 
 ---
 
-## Estructura del Repositorio
+## Stack Tecnológico
+
+* **Core:** React 18 + Vite 5
+* **Estilos:** Tailwind CSS 3 + PostCSS
+* **Iconografía:** Lucide React (`lucide-react`)
+
+---
+
+## Estructura de Carpetas
 
 ```text
-Asentia/
-├── backend/
-│   ├── app/
-│   │   ├── api/routes/      # Endpoints REST (/chat, /documents/upload, /models, /export/csv)
-│   │   ├── core/            # Configuración (.env) y system prompts especializados
-│   │   ├── schemas/         # Contratos de datos Pydantic
-│   │   └── services/        # Lógica de LLM, RAG, memoria por sesión y validador contable
-│   ├── data/                # Almacenamiento temporal de PDFs y base vectorial ChromaDB
-│   ├── requirements.txt
-│   └── .env.example
-└── frontend/
-    └── src/
-        ├── components/      # Sidebar, ChatWindow, PdfUploader e InvoiceTable
-        └── services/        # Cliente HTTP centralizado (api.js)
+frontend/
+├── index.html                   # Documento HTML raíz
+├── package.json                 # Dependencias y scripts de npm
+├── postcss.config.js            # Configuración de PostCSS
+├── tailwind.config.js           # Configuración de rutas de Tailwind CSS
+├── vite.config.js               # Configuración del servidor de desarrollo (puerto 5173)
+└── src/
+    ├── main.jsx                 # Punto de entrada de React
+    ├── index.css                # Directivas base de Tailwind
+    ├── App.jsx                  # Estado global de sesión, proveedor/modelo y layout principal
+    ├── components/
+    │   ├── Sidebar.jsx          # Conmutador Ollama/API, selector de modelo y lista de PDFs RAG
+    │   ├── ChatWindow.jsx       # Historial conversacional, sugerencias rápidas y citas de fuentes
+    │   ├── PdfUploader.jsx      # Zona drag & drop para subir facturas o normativa en PDF
+    │   └── InvoiceTable.jsx     # Tabla editable, validación matemática Base+IVA=Total y CSV
+    └── services/
+        └── api.js               # Cliente HTTP centralizado con interruptor USE_MOCK
