@@ -1,0 +1,10 @@
+﻿fastapi
+uvicorn[standard]
+python-dotenv
+pydantic
+python-multipart
+httpx
+chromadb
+pypdf
+pandas
+openpyxl
