@@ -1,1 +1,1 @@
-﻿# Asentia Bot
+# Asentia Bot
