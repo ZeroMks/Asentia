@@ -71,13 +71,17 @@ Clave de API de Groq (gratuita en console.groq.com) para utilizar los modelos en
 
 Instalación y puesta en marcha
 1. Clonar el repositorio
+```text
 Bash
 git clone [https://github.com/ZeroMks/Asentia.git](https://github.com/ZeroMks/Asentia.git)
 cd Asentia
-2. Configurar y arrancar el Backend
+```
+3. Configurar y arrancar el Backend
+```text
 Bash
 cd backend
 python -m venv venv
+```
 Activar el entorno virtual:
 
 Windows (CMD / PowerShell): venv\Scripts\activate
@@ -86,29 +90,35 @@ Linux / macOS: source venv/bin/activate
 
 Instalar dependencias y configurar variables de entorno:
 
+```text
 Bash
 pip install -r requirements.txt
 copy .env.example .env   # En Linux/macOS: cp .env.example .env
+```
 Edita backend/.env y añade tu clave de Groq y la configuración local de Ollama:
 
+```text
 Fragmento de código
 GROQ_API_KEY=gsk_tu_clave_de_groq_aqui
 OLLAMA_BASE_URL=http://localhost:11434
 DEFAULT_OLLAMA_MODEL=llama3.2:1b
 DEFAULT_GROQ_MODEL=openai/gpt-oss-120b
+```
 Arrancar el servidor backend:
-
+```text
 Bash
 uvicorn app.main:app --reload --port 8000
+```
 La documentación interactiva de la API (Swagger UI) estará disponible en http://localhost:8000/docs.
 
 3. Configurar y arrancar el Frontend
 En una nueva terminal, desde la raíz del proyecto:
-
+```text
 Bash
 cd frontend
 npm install
 npm run dev
+```
 La interfaz web quedará disponible en http://localhost:5173 conectada al backend en http://localhost:8000.
 
 Flujo de trabajo en Git
@@ -122,11 +132,6 @@ No subir archivos .env, entornos virtuales (venv/), node_modules/ ni documentos 
 
 Equipo
 Pablo Roncero — Arquitectura Backend (FastAPI), proveedor híbrido LLM (Ollama/Groq) y memoria conversacional
-
-Miguel Fernández — Pipeline RAG (ChromaDB), system prompts contables, validación fiscal y exportación CSV
-
-Daniel Sanz — Frontend (React + Vite + Tailwind), interfaz de usuario y conexión HTTP con la API
-
 
 Miguel Fernández — Pipeline RAG (ChromaDB), system prompts contables, validación fiscal y exportación CSV
 
