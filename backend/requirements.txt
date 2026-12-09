@@ -8,5 +8,5 @@ chromadb
 pypdf
 pandas
 openpyxl
-google-genai
+openai
 ollama

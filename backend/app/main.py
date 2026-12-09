@@ -9,7 +9,7 @@ from app.api.routes import chat, models
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
-    description="Backend modular para Asentia con soporte híbrido Ollama (local) y Gemini (API).",
+    description="Backend modular para Asentia con soporte híbrido Ollama (local) y Groq (API).",
 )
 
 # Configuración CORS para permitir peticiones desde el frontend en React
@@ -27,7 +27,7 @@ def health_check():
     return {
         "status": "ok",
         "project": settings.PROJECT_NAME,
-        "gemini_configured": bool(settings.GEMINI_API_KEY),
+        "groq_configured": bool(settings.GROQ_API_KEY),
         "ollama_url": settings.OLLAMA_BASE_URL,
     }
 
