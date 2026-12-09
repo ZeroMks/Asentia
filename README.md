@@ -59,6 +59,7 @@ Asentia/
 │   └── vite.config.js
 ├── .gitignore
 └── README.md
+```
 Requisitos previos
 Python 3.10 o superior
 
