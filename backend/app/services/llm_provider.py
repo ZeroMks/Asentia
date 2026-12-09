@@ -1,11 +1,10 @@
-﻿from google import genai
-from google.genai import types
+﻿from openai import OpenAI
 from ollama import Client as OllamaClient
 from app.core.config import settings
 
 
 def get_available_models() -> dict[str, list[str]]:
-    """Devuelve los modelos disponibles en Ollama (local) y Gemini (API)."""
+    """Devuelve los modelos disponibles en Ollama (local) y Groq (API)."""
     ollama_models = settings.OLLAMA_MODELS
     try:
         client = OllamaClient(host=settings.OLLAMA_BASE_URL)
@@ -14,12 +13,28 @@ def get_available_models() -> dict[str, list[str]]:
         if detected:
             ollama_models = detected
     except Exception:
-        # Si Ollama no está levantado en este equipo, usa la lista por defecto de config.py
         pass
+
+    groq_models = settings.GROQ_MODELS
+    if settings.GROQ_API_KEY:
+        try:
+            groq_client = OpenAI(
+                api_key=settings.GROQ_API_KEY.strip(),
+                base_url="https://api.groq.com/openai/v1",
+            )
+            models_resp = groq_client.models.list()
+            detected_groq = [
+                m.id for m in models_resp.data
+                if m.id and not any(x in m.id.lower() for x in ("whisper", "guard", "orpheus"))
+            ]
+            if detected_groq:
+                groq_models = detected_groq
+        except Exception:
+            pass
 
     return {
         "ollama": ollama_models,
-        "api": settings.GEMINI_MODELS,
+        "api": groq_models,
     }
 
 
@@ -30,44 +45,36 @@ def generate_response(
     system_prompt: str = "",
 ) -> str:
     """
-    Genera una respuesta usando Gemini (API) u Ollama (local).
-    `messages` espera una lista de dicts con formato:
-    [{"role": "user" | "assistant", "content": "..."}]
+    Genera una respuesta usando Groq (API) u Ollama (local).
+    `messages` espera: [{"role": "user" | "assistant", "content": "..."}]
     """
     if provider == "api":
-        return _call_gemini(messages=messages, model=model, system_prompt=system_prompt)
+        return _call_groq(messages=messages, model=model, system_prompt=system_prompt)
     if provider == "ollama":
         return _call_ollama(messages=messages, model=model, system_prompt=system_prompt)
     raise ValueError(f"Proveedor no soportado: {provider}")
 
 
-def _call_gemini(messages: list[dict[str, str]], model: str, system_prompt: str) -> str:
-    if not settings.GEMINI_API_KEY:
-        raise RuntimeError("GEMINI_API_KEY no está configurada en el archivo .env")
+def _call_groq(messages: list[dict[str, str]], model: str, system_prompt: str) -> str:
+    if not settings.GROQ_API_KEY:
+        raise RuntimeError("GROQ_API_KEY no está configurada en el archivo .env")
 
-    client = genai.Client(api_key=settings.GEMINI_API_KEY)
+    client = OpenAI(
+        api_key=settings.GROQ_API_KEY.strip(),
+        base_url="https://api.groq.com/openai/v1",
+    )
 
-    contents: list[types.Content] = []
-    for msg in messages:
-        role = "model" if msg["role"] == "assistant" else "user"
-        contents.append(
-            types.Content(
-                role=role,
-                parts=[types.Part.from_text(text=msg["content"])],
-            )
-        )
+    full_messages: list[dict[str, str]] = []
+    if system_prompt:
+        full_messages.append({"role": "system", "content": system_prompt})
+    full_messages.extend(messages)
 
-    config = types.GenerateContentConfig(
-        system_instruction=system_prompt or None,
+    response = client.chat.completions.create(
+        model=model,
+        messages=full_messages,
         temperature=0.2,
     )
-
-    response = client.models.generate_content(
-        model=model,
-        contents=contents,
-        config=config,
-    )
-    return response.text or ""
+    return response.choices[0].message.content or ""
 
 
 def _call_ollama(messages: list[dict[str, str]], model: str, system_prompt: str) -> str:
