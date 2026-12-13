@@ -1,16 +1,11 @@
 ﻿from fastapi import APIRouter, HTTPException
+from app.core.prompts import build_rag_system_prompt
 from app.schemas.schemas import ChatRequest, ChatResponse
 from app.services.llm_provider import generate_response
 from app.services.memory_service import add_message, get_history
+from app.services.rag_service import retrieve_context
 
 router = APIRouter()
-
-# Prompt base provisional hasta que Miguel suba app/core/prompts.py a dev
-DEFAULT_SYSTEM_PROMPT = (
-    "Eres el copiloto contable y fiscal de Asentia, un asistente especializado para "
-    "gestorías y asesorías en España. Responde con rigor técnico, claridad y concisión "
-    "sobre facturación, IVA, IRPF, contabilidad y normativa fiscal española."
-)
 
 
 @router.post("/chat", response_model=ChatResponse)
@@ -19,9 +14,8 @@ def chat_endpoint(request: ChatRequest):
     try:
         history = get_history(request.session_id)
 
-        # Punto de integración futuro con el RAG de Miguel (rag_service.py):
-        # context_chunks, sources = retrieve_context(request.message, request.session_id)
-        sources: list[str] = []
+        context, sources = retrieve_context(request.message, request.session_id)
+        system_prompt = build_rag_system_prompt(context)
 
         messages_to_send = history + [{"role": "user", "content": request.message}]
 
@@ -29,7 +23,7 @@ def chat_endpoint(request: ChatRequest):
             messages=messages_to_send,
             provider=request.provider,
             model=request.model,
-            system_prompt=DEFAULT_SYSTEM_PROMPT,
+            system_prompt=system_prompt,
         )
 
         # Guardar turno completo en memoria solo si la generación fue exitosa

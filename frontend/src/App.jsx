@@ -109,6 +109,8 @@ export default function App() {
             <section className="flex flex-1 flex-col gap-4 overflow-y-auto">
               <PdfUploader
                 sessionId={sessionId}
+                provider={provider}
+                model={model}
                 onUploadSuccess={handleDocumentUploaded}
               />
               <InvoiceTable

@@ -1,8 +1,7 @@
 ﻿// Cliente HTTP (fetch/axios) centralizado hacia FastAPI
-const API_BASE_URL = 'http://localhost:8000/api'
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api'
 
-// Cambia a false cuando el backend de FastAPI esté levantado
-export const USE_MOCK = true
+export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 
 // Simulación de latencia de red para probar estados de carga
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -16,7 +15,7 @@ export async function fetchModels() {
     await delay(300)
     return {
       ollama: ['llama3.2', 'mistral', 'qwen2.5'],
-      api: ['gemini-2.5-flash', 'gemini-2.5-pro'],
+      api: ['openai/gpt-oss-20b'],
     }
   }
 
@@ -52,7 +51,7 @@ export async function sendChatMessage({ session_id, message, provider, model }) 
  * 3. POST /api/documents/upload
  * Sube un PDF al RAG y devuelve los datos estructurados si es una factura.
  */
-export async function uploadDocument(file, sessionId) {
+export async function uploadDocument(file, sessionId, provider, model) {
   if (USE_MOCK) {
     await delay(1200)
     const isEven = Math.random() > 0.35
@@ -83,6 +82,8 @@ export async function uploadDocument(file, sessionId) {
   const formData = new FormData()
   formData.append('file', file)
   formData.append('session_id', sessionId)
+  formData.append('provider', provider)
+  formData.append('model', model)
 
   const response = await fetch(`${API_BASE_URL}/documents/upload`, {
     method: 'POST',
