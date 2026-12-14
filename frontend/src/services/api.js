@@ -1,8 +1,8 @@
-﻿// Cliente HTTP (fetch/axios) centralizado hacia FastAPI
+// Cliente HTTP (fetch/axios) centralizado hacia FastAPI
 const API_BASE_URL = 'http://localhost:8000/api'
 
 // Cambia a false cuando el backend de FastAPI esté levantado
-export const USE_MOCK = true
+export const USE_MOCK = false
 
 // Simulación de latencia de red para probar estados de carga
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -16,7 +16,7 @@ export async function fetchModels() {
     await delay(300)
     return {
       ollama: ['llama3.2', 'mistral', 'qwen2.5'],
-      api: ['gemini-2.5-flash', 'gemini-2.5-pro'],
+      api: ['groq-lite'],
     }
   }
 
@@ -84,12 +84,27 @@ export async function uploadDocument(file, sessionId) {
   formData.append('file', file)
   formData.append('session_id', sessionId)
 
-  const response = await fetch(`${API_BASE_URL}/documents/upload`, {
-    method: 'POST',
-    body: formData,
-  })
+  let response
+  try {
+    response = await fetch(`${API_BASE_URL}/documents/upload`, {
+      method: 'POST',
+      body: formData,
+    })
+  } catch {
+    throw new Error('No se pudo conectar con el backend (http://localhost:8000). ¿Está arrancado uvicorn?')
+  }
 
-  if (!response.ok) throw new Error('Error al subir y procesar el PDF')
+  if (!response.ok) {
+    // FastAPI devuelve el motivo del error en el campo "detail"
+    let detail = ''
+    try {
+      const body = await response.json()
+      detail = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail ?? '')
+    } catch {
+      /* respuesta sin JSON */
+    }
+    throw new Error(`Error ${response.status} al procesar el PDF${detail ? `: ${detail}` : ''}`)
+  }
   return response.json()
 }
 
@@ -129,6 +144,22 @@ export async function exportInvoicesCsv(invoices) {
   if (!response.ok) throw new Error('Error al exportar el archivo CSV')
   const blob = await response.blob()
   triggerDownload(blob, 'asentia_facturas.csv')
+}
+
+/**
+ * 5. POST /api/export/portfolio-csv
+ * Descarga el CSV con las posiciones y alertas de los informes bursátiles.
+ */
+export async function exportPortfolioCsv(reports) {
+  const response = await fetch(`${API_BASE_URL}/export/portfolio-csv`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reports }),
+  })
+
+  if (!response.ok) throw new Error('Error al exportar el archivo CSV')
+  const blob = await response.blob()
+  triggerDownload(blob, 'asentia_cartera.csv')
 }
 
 function triggerDownload(blob, filename) {

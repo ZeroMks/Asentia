@@ -8,8 +8,9 @@ from typing import Optional
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
-from app.schemas.schemas import DocumentUploadResponse
+from app.schemas.portfolio import DocumentUploadResult
 from app.services.invoice_validator import extract_and_validate_invoice
+from app.services.portfolio_validator import analyze_portfolio_document
 from app.services.rag_service import PdfReadError, index_pdf
 
 logger = logging.getLogger(__name__)
@@ -28,14 +29,19 @@ def _safe_filename(filename: str) -> str:
     return f"{uuid.uuid4().hex[:8]}_{stem}.pdf"
 
 
-@router.post("/documents/upload", response_model=DocumentUploadResponse)
+@router.post("/documents/upload", response_model=DocumentUploadResult)
 def upload_document(
     file: UploadFile = File(...),
     session_id: str = Form(...),
     provider: Optional[str] = Form(None),
     model: Optional[str] = Form(None),
 ):
-    """Indexa el PDF en el RAG de la sesión y, si es una factura, extrae y valida sus datos."""
+    """Indexa el PDF en el RAG de la sesión y analiza su contenido.
+
+    - Informe bursátil / cartera de acciones -> `portfolio` (posiciones y cuadres validados).
+    - Factura -> `invoice` (datos fiscales y cuadres validados).
+    - Otro documento (normativa, etc.) -> solo se indexa en el RAG.
+    """
     original_name = file.filename or "documento.pdf"
     if not original_name.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Solo se admiten archivos PDF (.pdf)")
@@ -68,14 +74,28 @@ def upload_document(
                 ),
             )
 
-        # 2. Extracción de factura (opcional: un fallo del LLM no tumba la indexación)
+        # 2. Análisis del contenido (opcional: un fallo no tumba la indexación)
+        #    Primero informe bursátil (parser determinista, sin LLM salvo formato raro);
+        #    si no lo es, se intenta como factura.
+        portfolio = None
         invoice = None
         try:
-            invoice = extract_and_validate_invoice(full_text, session_id, provider=provider, model=model)
+            portfolio = analyze_portfolio_document(full_text, session_id, provider=provider, model=model)
         except Exception as exc:
-            logger.warning("Extracción de factura fallida para '%s': %s", original_name, exc)
+            logger.warning("Análisis bursátil fallido para '%s': %s", original_name, exc)
 
-        return DocumentUploadResponse(filename=original_name, chunks_indexed=chunks_indexed, invoice=invoice)
+        if portfolio is None:
+            try:
+                invoice = extract_and_validate_invoice(full_text, session_id, provider=provider, model=model)
+            except Exception as exc:
+                logger.warning("Extracción de factura fallida para '%s': %s", original_name, exc)
+
+        return DocumentUploadResult(
+            filename=original_name,
+            chunks_indexed=chunks_indexed,
+            invoice=invoice,
+            portfolio=portfolio,
+        )
     finally:
         # Almacenamiento temporal: el contenido ya queda indexado en ChromaDB
         saved_path.unlink(missing_ok=True)

@@ -1,9 +1,10 @@
-﻿// Layout principal (Sidebar + Chat + Panel de facturas)
+// Layout principal (Sidebar + Chat + Panel de facturas)
 import { useState } from 'react'
 import Sidebar from './components/Sidebar'
 import ChatWindow from './components/ChatWindow'
 import PdfUploader from './components/PdfUploader'
 import InvoiceTable from './components/InvoiceTable'
+import PortfolioTable from './components/PortfolioTable'
 
 export default function App() {
   // Identificador único de sesión para la memoria conversacional
@@ -16,6 +17,7 @@ export default function App() {
   // Documentos subidos al RAG y facturas estructuradas extraídas
   const [documents, setDocuments] = useState([])
   const [invoices, setInvoices] = useState([])
+  const [portfolios, setPortfolios] = useState([])
 
   // Pestaña activa en el panel derecho (vista móvil/compacta o modo enfoque)
   const [activeTab, setActiveTab] = useState('split') // 'split' | 'chat' | 'invoices'
@@ -32,6 +34,9 @@ export default function App() {
 
     if (uploadResponse.invoice) {
       setInvoices((prev) => [...prev, uploadResponse.invoice])
+    }
+    if (uploadResponse.portfolio) {
+      setPortfolios((prev) => [...prev, uploadResponse.portfolio])
     }
   }
 
@@ -88,7 +93,7 @@ export default function App() {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Facturas ({invoices.length})
+              Facturas ({invoices.length + portfolios.length})
             </button>
           </div>
         </header>
@@ -115,6 +120,7 @@ export default function App() {
                 invoices={invoices}
                 setInvoices={setInvoices}
               />
+              <PortfolioTable reports={portfolios} setReports={setPortfolios} />
             </section>
           )}
         </main>

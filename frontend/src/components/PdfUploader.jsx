@@ -1,4 +1,4 @@
-﻿// Zona drag & drop para subir facturas o normativa en PDF
+// Zona drag & drop para subir facturas o normativa en PDF
 import { useState, useRef } from 'react'
 import { UploadCloud, Loader2, CheckCircle2, AlertCircle } from 'lucide-react'
 import { uploadDocument } from '../services/api'
@@ -24,9 +24,11 @@ export default function PdfUploader({ sessionId, onUploadSuccess }) {
       const response = await uploadDocument(file, sessionId)
       onUploadSuccess(response)
 
-      const extraMsg = response.invoice
-        ? `Factura extraída (${response.invoice.emisor}).`
-        : 'Documento indexado en la base de conocimiento.'
+      const extraMsg = response.portfolio
+        ? `Informe bursátil analizado (${response.portfolio.posiciones.length} posiciones, ${response.portfolio.total_alertas} ${response.portfolio.total_alertas === 1 ? 'alerta' : 'alertas'}).`
+        : response.invoice
+          ? `Factura extraída (${response.invoice.emisor}).`
+          : 'Documento indexado en la base de conocimiento.'
 
       setFeedback({
         type: 'success',
