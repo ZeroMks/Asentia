@@ -3,7 +3,7 @@ import { useState, useRef } from 'react'
 import { UploadCloud, Loader2, CheckCircle2, AlertCircle } from 'lucide-react'
 import { uploadDocument } from '../services/api'
 
-export default function PdfUploader({ sessionId, onUploadSuccess }) {
+export default function PdfUploader({ sessionId, provider, model, onUploadSuccess }) {
   const [isDragging, setIsDragging] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [feedback, setFeedback] = useState(null) // { type: 'success' | 'error', text: string }
@@ -21,7 +21,7 @@ export default function PdfUploader({ sessionId, onUploadSuccess }) {
     setFeedback(null)
 
     try {
-      const response = await uploadDocument(file, sessionId)
+      const response = await uploadDocument(file, sessionId, provider, model)
       onUploadSuccess(response)
 
       const extraMsg = response.portfolio
